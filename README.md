@@ -1,6 +1,6 @@
 # Veri Madenciliği Algoritmaları Uygulamaları
 
-Bu depo, veri madenciliğinin iki temel öğrenme paradigmasını temsil eden **Karar Ağaçları (Gözetimli Öğrenme / Sınıflandırma)** ve **K-Means (Gözetimsiz Öğrenme / Kümeleme)** algoritmalarının matematiksel temellerini, sıfırdan NumPy uygulamalarını ve Scikit-Learn karşılaştırmalarını içerir.
+Bu depo, veri madenciliğinin temel öğrenme paradigmalarını temsil eden **Karar Ağaçları (Sınıflandırma)**, **K-Means (Kümeleme)** ve **K-En Yakın Komşu / KNN (Uzaklık Tabanlı Sınıflandırma)** algoritmalarının matematiksel temellerini, sıfırdan NumPy uygulamalarını ve Scikit-Learn karşılaştırmalarını içerir.
 
 Her algoritma için hem doğrudan çalıştırılabilir Python betiği (`.py`) hem de çalıştırılmış çıktıları ve grafikleri barındıran Jupyter Notebook (`.ipynb`) sunulmaktadır.
 
@@ -26,6 +26,14 @@ Her algoritma için hem doğrudan çalıştırılabilir Python betiği (`.py`) h
 │       ├── kume_gorsellestirme.png
 │       ├── kume_profilleri.png
 │       └── yakinsama_grafigi.png
+├── 03_knn_siniflandirma/
+│   ├── knn_siniflandirma.ipynb
+│   ├── knn_siniflandirma.py
+│   └── outputs/
+│       ├── k_degeri_analizi.png
+│       ├── karar_sinirlari.png
+│       ├── karisiklik_matrisi.png
+│       └── mesafe_ve_olceklendirme.png
 ├── requirements.txt
 └── README.md
 ```
@@ -45,6 +53,7 @@ pip install -r requirements.txt
 ```bash
 python 01_karar_agaclari/karar_agaci_siniflandirma.py
 python 02_kmeans_kumeleme/kmeans_kumeleme.py
+python 03_knn_siniflandirma/knn_siniflandirma.py
 ```
 
 Tüm veri setleri `scikit-learn` içerisinden doğrudan yüklenmektedir; harici veri dosyası indirmeye gerek yoktur.
@@ -109,9 +118,36 @@ Tüm veri setleri `scikit-learn` içerisinden doğrudan yüklenmektedir; harici 
 
 ---
 
+## 3. K-En Yakın Komşu (KNN) ile Sınıflandırma (`03_knn_siniflandirma`)
+
+### Yöntem ve Kapsam
+- **Sıfırdan KNN:** Öklid ($L_2$) ve Manhattan ($L_1$) uzaklık metrikleri ile eşit (`uniform`) ve ters uzaklık ağırlıklı (`distance`) oylamayı destekleyen `BasitKNN` sınıfı NumPy ile uygulanmıştır.
+- **Veri Seti:** Iris Veri Seti (150 örnek, 4 sayısal öznitelik, 3 sınıf: Setosa, Versicolor, Virginica). %75 eğitim / %25 test ayrımı (`stratify=y`) yapılmış, veri sızıntısını önlemek için `StandardScaler` yalnızca eğitim setine uydurulmuştur.
+- **Hiperparametre ve Ölçeklendirme Analizi:** $K = 1..25$ aralığında 5-katlı çapraz doğrulama (`StratifiedKFold`) ile aşırı/eksik öğrenme analizi yapılmış; ham veri vs standartlaştırılmış veri, Öklid vs Manhattan ve `uniform` vs `distance` oylama karşılaştırılmıştır.
+
+### Temel Bulgular
+
+| Model | Accuracy | Precision (Macro) | Recall (Macro) | F1-Score (Macro) |
+| :--- | :---: | :---: | :---: | :---: |
+| `BasitKNN` (NumPy, `euclidean`, $K=16$) | 0.9737 | 0.9762 | 0.9744 | 0.9743 |
+| `KNeighborsClassifier` (Scikit-Learn, `euclidean`, $K=16$) | 0.9737 | 0.9762 | 0.9744 | 0.9743 |
+
+- Özellik ölçeklendirme (`StandardScaler`) ile 5-katlı çapraz doğrulama skoru `%96.40`'tan `%98.22`'ye, test doğruluğu `%94.74`'ten `%97.37`'ye yükselmiştir.
+- $K = 1$'de eğitim doğruluğu `%100`'e ulaşırken CV skoru `%92.85`'e düşmüş (aşırı öğrenme); $K = 25$'te ise CV skoru `%88.34`'e gerilemiştir (eksik öğrenme). En yüksek genelleme başarımı `euclidean` ve $K = 16$ ile elde edilmiştir.
+- Sıfırdan NumPy uygulaması (`BasitKNN`) ile Scikit-Learn `KNeighborsClassifier` test seti tahminleri **%100 birebir** eşleşmiştir.
+
+![K Değerine Göre Performans](03_knn_siniflandirma/outputs/k_degeri_analizi.png)
+
+![2 Boyutlu Karar Sınırları](03_knn_siniflandirma/outputs/karar_sinirlari.png)
+
+![Ölçeklendirme ve Mesafe Karşılaştırması](03_knn_siniflandirma/outputs/mesafe_ve_olceklendirme.png)
+
+---
+
 ## Kaynakça
 
 1. Erden, C. *Python ile Veri Madenciliği* (2. Baskı). Kodlab Yayıncılık.
 2. Quinlan, J. R. (1986). Induction of Decision Trees. *Machine Learning*, 1(1), 81–106.
 3. Arthur, D., & Vassilvitskii, S. (2007). k-means++: The Advantages of Careful Seeding. *SODA '07*, 1027–1035.
-4. Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. *JMLR*, 12, 2825–2830.
+4. Cover, T., & Hart, P. (1967). Nearest neighbor pattern classification. *IEEE Transactions on Information Theory*, 13(1), 21–27.
+5. Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. *JMLR*, 12, 2825–2830.
